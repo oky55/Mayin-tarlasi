@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minesweeper 16x16</title>
+
+<style>
+body {
+  background: #0f3d2e;
+  font-family: -apple-system, BlinkMacSystemFont;
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
+  width: 95vw;
+  max-width: 420px;
+}
+
+.cell {
+  background: #3cb371;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  font-size: 18px;
+  border-radius: 4px;
+  user-select: none;
+}
+
+.cell.open {
+  background: #b7e4c7;
+}
+
+.cell.mine {
+  background: #c0392b;
+  color: white;
+}
+
+.cell.m-mine {
+  background: #ffb6c1 !important;
+}
+</style>
+</head>
+
+<body>
+<div id="board"></div>
+
+<script>
+const size = 16;
+const board = [];
+const boardDiv = document.getElementById("board");
+
+function createBoard() {
+  for (let r = 0; r < size; r++) {
+    board[r] = [];
+    for (let c = 0; c < size; c++) {
+      board[r][c] = {
+        mine: false,
+        isM: false,
+        open: false,
+        count: 0
+      };
+    }
+  }
+
+  // ❤️ M ŞEKLİNDE MAYINLAR
+  const M = [
+    [5,4],[6,4],[7,4],[8,4],[9,4],[10,4],
+    [5,5],[6,5],[7,5],
+    [8,6],
+    [9,5],[10,5],
+    [11,4],[12,4],[13,4],[14,4],[15,4],
+    [7,6],[9,6]
+  ];
+
+  M.forEach(([r,c]) => {
+    board[r][c].mine = true;
+    board[r][c].isM = true;
+  });
+
+  // 💣 RASTGELE EKSTRA MAYINLAR
+  let extraMines = 25;
+  while (extraMines > 0) {
+    let r = Math.floor(Math.random() * size);
+    let c = Math.floor(Math.random() * size);
+    if (!board[r][c].mine) {
+      board[r][c].mine = true;
+      board[r][c].isM = false;
+      extraMines--;
+    }
+  }
+
+  // 🔢 SAYILARI HESAPLA
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (board[r][c].mine) continue;
+      let count = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          let nr = r + dr;
+          let nc = c + dc;
+          if (
+            nr >= 0 && nr < size &&
+            nc >= 0 && nc < size &&
+            board[nr][nc].mine
+          ) count++;
+        }
+      }
+      board[r][c].count = count;
+    }
+  }
+}
+
+function drawBoard() {
+  boardDiv.innerHTML = "";
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cellDiv = document.createElement("div");
+      cellDiv.className = "cell";
+      cellDiv.onclick = () => openCell(r, c, cellDiv);
+      boardDiv.appendChild(cellDiv);
+    }
+  }
+}
+
+// 🔥 TÜM MAYINLARI AÇ
+function revealAllMines() {
+  const cells = document.querySelectorAll(".cell");
+  let index = 0;
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (board[r][c].mine) {
+        const el = cells[index];
+        el.classList.add("open");
+        if (board[r][c].isM) {
+          el.textContent = "❤️";
+          el.classList.add("m-mine");
+        } else {
+          el.textContent = "💣";
+          el.classList.add("mine");
+        }
+      }
+      index++;
+    }
+  }
+}
+
+function openCell(r, c, el) {
+  const cell = board[r][c];
+  if (cell.open) return;
+
+  cell.open = true;
+  el.classList.add("open");
+
+  if (cell.mine) {
+    revealAllMines();
+    alert("💥 Oyun Bitti!");
+    return;
+  }
+
+  if (cell.count > 0) {
+    el.textContent = cell.count;
+  }
+}
+
+createBoard();
+drawBoard();
+</script>
+</body>
+</html>
